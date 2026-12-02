@@ -1,0 +1,48 @@
+{
+  "run": "tl_densenet121_finetune",
+  "attention_sur_vetement_bien_classees": 0.6400884985923767,
+  "attention_sur_vetement_erreurs": 0.7162392139434814,
+  "surface_moyenne_du_vetement": 0.46528826530612244,
+  "par_classe": {
+    "T-shirt/top": {
+      "attention_sur_vetement": 0.6867890357971191,
+      "surface_du_vetement": 0.5452678571428572
+    },
+    "Trouser": {
+      "attention_sur_vetement": 0.5015918016433716,
+      "surface_du_vetement": 0.33740221088435374
+    },
+    "Pullover": {
+      "attention_sur_vetement": 0.7960224747657776,
+      "surface_du_vetement": 0.6271130952380952
+    },
+    "Dress": {
+      "attention_sur_vetement": 0.5840840935707092,
+      "surface_du_vetement": 0.4076318027210884
+    },
+    "Coat": {
+      "attention_sur_vetement": 0.8439095616340637,
+      "surface_du_vetement": 0.5792091836734695
+    },
+    "Sandal": {
+      "attention_sur_vetement": 0.40453487634658813,
+      "surface_du_vetement": 0.259608843537415
+    },
+    "Shirt": {
+      "attention_sur_vetement": 0.8068259954452515,
+      "surface_du_vetement": 0.5937755102040816
+    },
+    "Sneaker": {
+      "attention_sur_vetement": 0.501538872718811,
+      "surface_du_vetement": 0.30863520408163264
+    },
+    "Bag": {
+      "attention_sur_vetement": 0.6929841041564941,
+      "surface_du_vetement": 0.5532270408163265
+    },
+    "Ankle boot": {
+      "attention_sur_vetement": 0.6543521285057068,
+      "surface_du_vetement": 0.4410119047619047
+    }
+  }
+}

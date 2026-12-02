@@ -1,0 +1,40 @@
+Run : tl_densenet121_finetune_64px | device : NVIDIA GeForce RTX 2060
+Tailles : train=5600, val=1400, test=3000 | images agrandies en 64x64x3
+
+=== Phase 1 : 3 époque(s), lr max=0.001, paramètres entraînables=10,250 ===
+[Phase 1] époque 1/3 | train loss 1.7088 acc 0.5161 | val loss 0.6724 acc 0.7821 | 18s  <- meilleur
+[Phase 1] époque 2/3 | train loss 0.9960 acc 0.8064 | val loss 0.5853 acc 0.8179 | 5s  <- meilleur
+[Phase 1] époque 3/3 | train loss 0.9436 acc 0.8300 | val loss 0.5778 acc 0.8221 | 4s  <- meilleur
+
+=== Phase 2 : 8 époque(s), lr max=0.0001, paramètres entraînables=6,964,106 ===
+[Phase 2] époque 1/8 | train loss 1.5073 acc 0.5679 | val loss 0.6313 acc 0.8029 | 75s
+[Phase 2] époque 2/8 | train loss 0.8809 acc 0.8496 | val loss 0.4348 acc 0.8707 | 12s  <- meilleur
+[Phase 2] époque 3/8 | train loss 0.7782 acc 0.8932 | val loss 0.3739 acc 0.8857 | 11s  <- meilleur
+[Phase 2] époque 4/8 | train loss 0.7182 acc 0.9202 | val loss 0.3521 acc 0.9014 | 11s  <- meilleur
+[Phase 2] époque 5/8 | train loss 0.6724 acc 0.9413 | val loss 0.3460 acc 0.8986 | 12s
+[Phase 2] époque 6/8 | train loss 0.6511 acc 0.9475 | val loss 0.3248 acc 0.9050 | 12s  <- meilleur
+[Phase 2] époque 7/8 | train loss 0.6364 acc 0.9563 | val loss 0.3251 acc 0.9114 | 11s  <- meilleur
+[Phase 2] époque 8/8 | train loss 0.6272 acc 0.9613 | val loss 0.3196 acc 0.9136 | 13s  <- meilleur
+
+=== Test : meilleur modèle = époque 11 (val acc 0.9136) ===
+              precision    recall  f1-score   support
+
+ T-shirt/top     0.8571    0.8400    0.8485       300
+     Trouser     0.9832    0.9733    0.9782       300
+    Pullover     0.8478    0.8167    0.8319       300
+       Dress     0.8911    0.9000    0.8955       300
+        Coat     0.8297    0.8767    0.8525       300
+      Sandal     0.9699    0.9667    0.9683       300
+       Shirt     0.7241    0.7000    0.7119       300
+     Sneaker     0.9172    0.9600    0.9381       300
+         Bag     0.9674    0.9900    0.9786       300
+  Ankle boot     0.9724    0.9400    0.9559       300
+
+    accuracy                         0.8963      3000
+   macro avg     0.8960    0.8963    0.8959      3000
+weighted avg     0.8960    0.8963    0.8959      3000
+
+[tl_densenet121_finetune_64px] test acc = 0.8963 | macro F1 = 0.8959 -> results\tl_densenet121_finetune_64px.json
+Figure -> figures\transfer\tl_densenet121_finetune_64px_courbes.png
+Figure -> figures\transfer\tl_densenet121_finetune_64px_confusion.png
+Modèle -> models/tl_densenet121_finetune_64px.pt | entraînement 185s | inférence 0.69 ms/image

@@ -1,0 +1,40 @@
+Run : tl_mobilenet_v2_finetune_seed43 | device : NVIDIA GeForce RTX 2060
+Tailles : train=5600, val=1400, test=3000 | images agrandies en 224x224x3
+
+=== Phase 1 : 3 époque(s), lr max=0.001, paramètres entraînables=12,810 ===
+[Phase 1] époque 1/3 | train loss 1.4832 acc 0.6170 | val loss 0.6763 acc 0.8043 | 19s  <- meilleur
+[Phase 1] époque 2/3 | train loss 0.9372 acc 0.8287 | val loss 0.5618 acc 0.8457 | 4s  <- meilleur
+[Phase 1] époque 3/3 | train loss 0.9017 acc 0.8488 | val loss 0.5516 acc 0.8436 | 4s
+
+=== Phase 2 : 8 époque(s), lr max=0.0001, paramètres entraînables=2,236,682 ===
+[Phase 2] époque 1/8 | train loss 1.2181 acc 0.6913 | val loss 0.4668 acc 0.8600 | 65s  <- meilleur
+[Phase 2] époque 2/8 | train loss 0.8460 acc 0.8673 | val loss 0.3921 acc 0.8886 | 12s  <- meilleur
+[Phase 2] époque 3/8 | train loss 0.7646 acc 0.9025 | val loss 0.3556 acc 0.9043 | 12s  <- meilleur
+[Phase 2] époque 4/8 | train loss 0.7192 acc 0.9223 | val loss 0.3241 acc 0.9114 | 12s  <- meilleur
+[Phase 2] époque 5/8 | train loss 0.6944 acc 0.9329 | val loss 0.3165 acc 0.9093 | 13s
+[Phase 2] époque 6/8 | train loss 0.6643 acc 0.9479 | val loss 0.3196 acc 0.9093 | 13s
+[Phase 2] époque 7/8 | train loss 0.6526 acc 0.9554 | val loss 0.3092 acc 0.9207 | 12s  <- meilleur
+[Phase 2] époque 8/8 | train loss 0.6460 acc 0.9587 | val loss 0.3092 acc 0.9143 | 12s
+
+=== Test : meilleur modèle = époque 10 (val acc 0.9207) ===
+              precision    recall  f1-score   support
+
+ T-shirt/top     0.8746    0.8133    0.8428       300
+     Trouser     0.9932    0.9800    0.9866       300
+    Pullover     0.9206    0.8500    0.8839       300
+       Dress     0.8896    0.9400    0.9141       300
+        Coat     0.8933    0.8933    0.8933       300
+      Sandal     0.9895    0.9467    0.9676       300
+       Shirt     0.7117    0.7733    0.7412       300
+     Sneaker     0.9021    0.9833    0.9410       300
+         Bag     0.9703    0.9800    0.9751       300
+  Ankle boot     0.9757    0.9367    0.9558       300
+
+    accuracy                         0.9097      3000
+   macro avg     0.9121    0.9097    0.9101      3000
+weighted avg     0.9121    0.9097    0.9101      3000
+
+[tl_mobilenet_v2_finetune_seed43] test acc = 0.9097 | macro F1 = 0.9101 -> results\tl_mobilenet_v2_finetune_seed43.json
+Figure -> figures\transfer\tl_mobilenet_v2_finetune_seed43_courbes.png
+Figure -> figures\transfer\tl_mobilenet_v2_finetune_seed43_confusion.png
+Modèle -> models/tl_mobilenet_v2_finetune_seed43.pt | entraînement 178s | inférence 0.70 ms/image

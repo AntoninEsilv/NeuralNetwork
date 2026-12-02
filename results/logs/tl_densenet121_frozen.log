@@ -1,0 +1,37 @@
+Run : tl_densenet121_frozen | device : NVIDIA GeForce RTX 2060
+Tailles : train=5600, val=1400, test=3000 | images agrandies en 224x224x3
+
+=== Phase 1 : 10 époque(s), lr max=0.001, paramètres entraînables=10,250 ===
+[Phase 1] époque 1/10 | train loss 2.0251 acc 0.3604 | val loss 1.1815 acc 0.7621 | 16s  <- meilleur
+[Phase 1] époque 2/10 | train loss 1.0782 acc 0.7984 | val loss 0.6605 acc 0.8186 | 11s  <- meilleur
+[Phase 1] époque 3/10 | train loss 0.9219 acc 0.8375 | val loss 0.5638 acc 0.8393 | 11s  <- meilleur
+[Phase 1] époque 4/10 | train loss 0.8764 acc 0.8530 | val loss 0.5323 acc 0.8536 | 11s  <- meilleur
+[Phase 1] époque 5/10 | train loss 0.8517 acc 0.8641 | val loss 0.5056 acc 0.8621 | 11s  <- meilleur
+[Phase 1] époque 6/10 | train loss 0.8413 acc 0.8686 | val loss 0.4926 acc 0.8564 | 11s
+[Phase 1] époque 7/10 | train loss 0.8273 acc 0.8755 | val loss 0.4878 acc 0.8650 | 11s  <- meilleur
+[Phase 1] époque 8/10 | train loss 0.8234 acc 0.8770 | val loss 0.4841 acc 0.8607 | 11s
+[Phase 1] époque 9/10 | train loss 0.8163 acc 0.8805 | val loss 0.4808 acc 0.8614 | 11s
+[Phase 1] époque 10/10 | train loss 0.8137 acc 0.8838 | val loss 0.4806 acc 0.8621 | 11s
+
+=== Test : meilleur modèle = époque 7 (val acc 0.8650) ===
+              precision    recall  f1-score   support
+
+ T-shirt/top     0.8013    0.7933    0.7973       300
+     Trouser     0.9860    0.9367    0.9607       300
+    Pullover     0.8287    0.7900    0.8089       300
+       Dress     0.8285    0.8533    0.8407       300
+        Coat     0.8007    0.7500    0.7745       300
+      Sandal     0.9589    0.9333    0.9459       300
+       Shirt     0.5935    0.6667    0.6279       300
+     Sneaker     0.8987    0.9467    0.9221       300
+         Bag     0.9702    0.9767    0.9734       300
+  Ankle boot     0.9627    0.9467    0.9546       300
+
+    accuracy                         0.8593      3000
+   macro avg     0.8629    0.8593    0.8606      3000
+weighted avg     0.8629    0.8593    0.8606      3000
+
+[tl_densenet121_frozen] test acc = 0.8593 | macro F1 = 0.8606 -> results\tl_densenet121_frozen.json
+Figure -> figures\transfer\tl_densenet121_frozen_courbes.png
+Figure -> figures\transfer\tl_densenet121_frozen_confusion.png
+Modèle -> models/tl_densenet121_frozen.pt | entraînement 114s | inférence 1.49 ms/image

@@ -1,0 +1,5 @@
+tl_densenet121_finetune : accuracy test recalculée = 0.9183
+Attention sur le vêtement : 64.0% (bien classées), 71.6% (erreurs), alors que le vêtement couvre 46.5% de l'image en moyenne -> results\gradcam_tl_densenet121_finetune.json
+Figure -> figures\transfer\gradcam_tl_densenet121_finetune_correct.png
+Figure -> figures\transfer\gradcam_tl_densenet121_finetune_erreurs.png
+Figure -> figures\transfer\gradcam_tl_densenet121_finetune_moyenne_par_classe.png

@@ -19,6 +19,7 @@ hyperparamètre ou une époque (on utilise la validation pour ça).
 
 import json
 import random
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -44,19 +45,14 @@ CLASSES = ["T-shirt/top", "Trouser", "Pullover", "Dress", "Coat",
 
 
 def set_seed(seed: int = SEED):
-    """Fixe les graines numpy / random (et TF / torch s'ils sont installés)."""
+    """Fixe les graines random / numpy, et celles de TensorFlow / PyTorch s'ils ont déjà été importés
+    par le script (on ne les importe pas ici : charger TensorFlow dans un script PyTorch prend du temps pour rien)."""
     random.seed(seed)
     np.random.seed(seed)
-    try:
-        import tensorflow as tf
-        tf.random.set_seed(seed)
-    except ImportError:
-        pass
-    try:
-        import torch
-        torch.manual_seed(seed)
-    except ImportError:
-        pass
+    if "tensorflow" in sys.modules:
+        sys.modules["tensorflow"].random.set_seed(seed)
+    if "torch" in sys.modules:
+        sys.modules["torch"].manual_seed(seed)
 
 
 def load_split(normalize: bool = True, val_ratio: float = VAL_RATIO):
