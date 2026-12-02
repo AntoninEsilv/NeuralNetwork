@@ -83,7 +83,7 @@ def plot_results(results):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--quick", action="store_true", help="2 époques et une seed pour vérifier le script")
+    parser.add_argument("--quick", action="store_true", help="2 époques et une seed, sans enregistrer de résultats")
     args = parser.parse_args()
 
     levels = [
@@ -93,17 +93,17 @@ def main():
         ("zoom_rotation", 3, "Flip + translation + zoom + rotation"),
     ]
     seeds = (42,) if args.quick else SEEDS
-    epochs = 2 if args.quick else 20
+    epochs = 2 if args.quick else 30
     data = common.load_split()
-    plot_augmented_examples(data["X_train"])
+    if not args.quick:
+        plot_augmented_examples(data["X_train"])
 
     summaries = []
     for name, level, label in levels:
-        augmentation = make_augmentation(level)
         runs = []
         for seed in seeds:
             print(f"\n=== Augmentation: {label} | seed {seed} ===")
-            runs.append(run({"augmentation": augmentation}, seed, epochs=epochs))
+            runs.append(run({"augmentation": make_augmentation(level)}, seed, epochs=epochs))
 
         test_accuracies = [accuracy_score(result["y_true"], result["y_pred"]) for result in runs]
         val_accuracies = [result["val_accuracy"] for result in runs]
@@ -117,34 +117,34 @@ def main():
             "val_accuracy_std": float(np.std(val_accuracies, ddof=1)) if len(runs) > 1 else 0.0,
         })
 
-    for summary in summaries:
-        seed_42 = next(result for result in summary["runs"] if result["seed"] == 42)
-        common.save_results(
-            f"exp_augmentation_{summary['name']}",
-            seed_42["y_true"],
-            seed_42["y_pred"],
-            model=f"CNN avec augmentation : {summary['label']}",
-            framework="keras",
-            n_params=seed_42["n_params"],
-            train_time_s=seed_42["train_time_s"],
-            epochs=seed_42["epochs"],
-            history=seed_42["history"],
-            params={
-                "augmentation": summary["name"],
-                "seeds": list(seeds),
-                "val_accuracy_mean": summary["val_accuracy_mean"],
-                "val_accuracy_std": summary["val_accuracy_std"],
-                "test_accuracy_mean": summary["test_accuracy_mean"],
-                "test_accuracy_std": summary["test_accuracy_std"],
-                "quick_run": args.quick,
-            },
-            notes=(
-                "La configuration n'est pas choisie sur le test. "
-                "Le flip vertical est exclu : il rend les vêtements irréalistes."
-            ),
-        )
+    if not args.quick:
+        for summary in summaries:
+            seed_42 = next(result for result in summary["runs"] if result["seed"] == 42)
+            common.save_results(
+                f"exp_augmentation_{summary['name']}",
+                seed_42["y_true"],
+                seed_42["y_pred"],
+                model=f"CNN avec augmentation : {summary['label']}",
+                framework="keras",
+                n_params=seed_42["n_params"],
+                train_time_s=seed_42["train_time_s"],
+                epochs=seed_42["epochs"],
+                history=seed_42["history"],
+                params={
+                    "augmentation": summary["name"],
+                    "seeds": list(seeds),
+                    "val_accuracy_mean": summary["val_accuracy_mean"],
+                    "val_accuracy_std": summary["val_accuracy_std"],
+                    "test_accuracy_mean": summary["test_accuracy_mean"],
+                    "test_accuracy_std": summary["test_accuracy_std"],
+                },
+                notes=(
+                    "La configuration n'est pas choisie sur le test. "
+                    "Le flip vertical est exclu : il rend les vêtements irréalistes."
+                ),
+            )
 
-    plot_results(summaries)
+        plot_results(summaries)
     print("\nRésumé (les décisions de réglage se font sur la validation) :")
     for result in summaries:
         print(
