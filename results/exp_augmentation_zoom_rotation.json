@@ -1,0 +1,176 @@
+{
+  "name": "exp_augmentation_zoom_rotation",
+  "model": "CNN avec augmentation : Flip + translation + zoom + rotation",
+  "framework": "keras",
+  "test_accuracy": 0.726,
+  "test_macro_f1": 0.7146495256459281,
+  "f1_per_class": {
+    "T-shirt/top": 0.6920415224913494,
+    "Trouser": 0.9501661129568106,
+    "Pullover": 0.5594059405940595,
+    "Dress": 0.7602523659305994,
+    "Coat": 0.6,
+    "Sandal": 0.795355587808418,
+    "Shirt": 0.2037914691943128,
+    "Sneaker": 0.7713787085514834,
+    "Bag": 0.901060070671378,
+    "Ankle boot": 0.9130434782608695
+  },
+  "confusion_matrix": [
+    [
+      200,
+      5,
+      22,
+      40,
+      3,
+      7,
+      17,
+      1,
+      5,
+      0
+    ],
+    [
+      0,
+      286,
+      3,
+      10,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      5,
+      1,
+      226,
+      3,
+      33,
+      7,
+      22,
+      0,
+      3,
+      0
+    ],
+    [
+      15,
+      7,
+      9,
+      241,
+      6,
+      5,
+      17,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      101,
+      13,
+      159,
+      2,
+      23,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      2,
+      0,
+      274,
+      0,
+      22,
+      1,
+      1
+    ],
+    [
+      58,
+      2,
+      139,
+      24,
+      24,
+      9,
+      43,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      56,
+      0,
+      221,
+      0,
+      23
+    ],
+    [
+      0,
+      0,
+      8,
+      0,
+      4,
+      24,
+      0,
+      8,
+      255,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      5,
+      0,
+      21,
+      0,
+      273
+    ]
+  ],
+  "n_test": 3000,
+  "n_params": 241546,
+  "train_time_s": 2.5000669000437483,
+  "epochs": 2,
+  "params": {
+    "augmentation": "zoom_rotation",
+    "seeds": [
+      42
+    ],
+    "val_accuracy_mean": 0.7142857313156128,
+    "val_accuracy_std": 0.0,
+    "test_accuracy_mean": 0.726,
+    "test_accuracy_std": 0.0,
+    "quick_run": true
+  },
+  "history": {
+    "train_loss": [
+      1.475354552268982,
+      0.9594712853431702
+    ],
+    "val_loss": [
+      0.9254257678985596,
+      0.7383661866188049
+    ],
+    "train_acc": [
+      0.45392856001853943,
+      0.6496428847312927
+    ],
+    "val_acc": [
+      0.6492857336997986,
+      0.7142857313156128
+    ]
+  },
+  "notes": "La configuration n'est pas choisie sur le test. Le flip vertical est exclu : il rend les vêtements irréalistes.",
+  "date": "2026-12-02T14:21:32"
+}
