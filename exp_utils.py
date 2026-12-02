@@ -38,14 +38,14 @@ def build_cnn(augmentation=None):
     return model
 
 
-def run(config, seed, *, epochs=20, batch_size=64):
+def run(config, seed, *, epochs=30, batch_size=64):
     """Entraîne une configuration et évalue le modèle une fois sur le test."""
     common.set_seed(seed)
     data = common.load_split()
     model = build_cnn(config.get("augmentation"))
     early_stopping = tf.keras.callbacks.EarlyStopping(
         monitor="val_accuracy",
-        patience=3,
+        patience=5,
         restore_best_weights=True,
     )
 
