@@ -69,9 +69,10 @@ def plot_results(results):
     means = [result["test_accuracy_mean"] for result in results]
     stds = [result["test_accuracy_std"] for result in results]
     fig, ax = plt.subplots(figsize=(9, 5))
-    ax.bar(labels, means, yerr=stds, capsize=4, color="#4c78a8")
+    bars = ax.bar(labels, means, yerr=stds, capsize=4, color="#4c78a8")
+    ax.bar_label(bars, labels=[f"{mean:.1%}" for mean in means], padding=4)
     ax.set_ylabel("Accuracy test moyenne")
-    ax.set_ylim(0, 1)
+    ax.set_ylim(0, max(mean + std for mean, std in zip(means, stds)) + 0.08)
     ax.set_title("Effet de l'augmentation des données sur le CNN")
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()
