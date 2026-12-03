@@ -1,221 +1,173 @@
+"""CNN from scratch sur Fashion-MNIST (modèle de base).
+
+Fournit la fonction `build_cnn()` réutilisable par les autres modules du projet
+(expériences et variantes), et entraîne le CNN de base lorsqu'il est exécuté
+directement.
+"""
+
+import time
+
 import numpy as np
-import pandas as pd
 import tensorflow as tf
-from pathlib import Path
-from sklearn.model_selection import train_test_split
 
-chemin = Path(__file__).resolve().parent / "dataset" / "fashion-mnist_test.csv"
-# https://www.kaggle.com/datasets/zalando-research/fashionmnist
+import common
 
-df = pd.read_csv(chemin)
-X = df.drop("label", axis=1).values
-y = df["label"].values
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=0.30,
-    random_state=42,
-    stratify=y,
-)
+def build_cnn(augmentation=None):
+    """Construit et compile le CNN de base (3 blocs Conv2D + classifieur Dense).
 
-"""
-Labels
-Each training and test example is assigned to one of the following labels:
-0 T-shirt/top
-1 Trouser
-2 Pullover
-3 Dress
-4 Coat
-5 Sandal
-6 Shirt
-7 Sneaker
-8 Bag
-9 Ankle boot
-"""
+    Paramètre optionnel `augmentation` : couche Keras appliquée uniquement en
+    entraînement (utile pour le module d'expériences).
+    """
+    inputs = tf.keras.Input(shape=(28, 28, 1))
+    x = inputs
+    if augmentation is not None:
+        x = augmentation(x)
 
-#CNN
-class_names = [
-    "T-shirt/top",
-    "Trouser",
-    "Pullover",
-    "Dress",
-    "Coat",
-    "Sandal",
-    "Shirt",
-    "Sneaker",
-    "Bag",
-    "Ankle boot",
-]
+    # Extraction progressive des motifs visuels : bords simples -> textures -> formes
+    # Noyaux 3x3 : bon compromis entre champ récepteur local et nombre de paramètres
+    x = tf.keras.layers.Conv2D(32, (3, 3), activation="relu", name="conv1")(x)
+    # MaxPooling 2x2 : divise la résolution par 2 pour réduire le coût et gagner en invariance locale
+    x = tf.keras.layers.MaxPooling2D((2, 2), name="pool1")(x)
 
-# 1. Normalisation des pixels rbg->[0, 1]
-X_train = X_train.astype("float32") / 255.0
-X_test = X_test.astype("float32") / 255.0
+    x = tf.keras.layers.Conv2D(64, (3, 3), activation="relu", name="conv2")(x)
+    x = tf.keras.layers.MaxPooling2D((2, 2), name="pool2")(x)
 
-# 2. Transformation du vecteur plat de 784 valeurs en image 28 x 28 x 1
-X_train = X_train.reshape(-1, 28, 28, 1)
-X_test = X_test.reshape(-1, 28, 28, 1)
+    x = tf.keras.layers.Conv2D(128, (3, 3), activation="relu", name="conv3")(x)
 
-y_train = y_train.astype("int64")
-y_test = y_test.astype("int64")
+    # Passage des cartes 2D (3x3x128) vers un vecteur 1D pour la classification
+    x = tf.keras.layers.Flatten(name="flatten")(x)
+    x = tf.keras.layers.Dense(128, activation="relu", name="dense1")(x)
+    # Dropout 0.3 : désactive 30 % des neurones à l'entraînement pour limiter le surapprentissage
+    x = tf.keras.layers.Dropout(0.3, name="dropout")(x)
+    outputs = tf.keras.layers.Dense(10, activation="softmax", name="output")(x)
 
-print("Train :", X_train.shape, y_train.shape)
-print("Test :", X_test.shape, y_test.shape)
+    model = tf.keras.Model(inputs, outputs, name="cnn_base")
+    # Adam converge rapidement sans réglage fin ; sparse_categorical_crossentropy évite le one-hot
+    model.compile(
+        optimizer="adam",
+        loss="sparse_categorical_crossentropy",
+        metrics=["accuracy"],
+    )
+    return model
 
-# 3. Construction du CNN
-model = tf.keras.Sequential([
-    tf.keras.layers.Conv2D(
-        32, (3, 3), activation="relu", input_shape=(28, 28, 1)
-    ),
-    tf.keras.layers.MaxPooling2D((2, 2)),
 
-    tf.keras.layers.Conv2D(64, (3, 3), activation="relu"),
-    tf.keras.layers.MaxPooling2D((2, 2)),
+if __name__ == "__main__":
+    common.set_seed(common.SEED)
+    data = common.load_split()
+    X_train, y_train = data["X_train"], data["y_train"]
+    X_val, y_val = data["X_val"], data["y_val"]
+    X_test, y_test = data["X_test"], data["y_test"]
 
-    tf.keras.layers.Conv2D(128, (3, 3), activation="relu"),
-    tf.keras.layers.Flatten(),
-    tf.keras.layers.Dense(128, activation="relu"),
-    tf.keras.layers.Dropout(0.3),
-    tf.keras.layers.Dense(10, activation="softmax"),
-])
+    print(f"Train : {X_train.shape} | Val : {X_val.shape} | Test : {X_test.shape}")
 
-model.summary()
+    model = build_cnn()
+    model.summary()
 
-# 4. Configuration de l'apprentissage
-model.compile(optimizer="adam",loss="sparse_categorical_crossentropy",metrics=["accuracy"],)
-
-# 5. Entraînement du modèle
-early_stopping = tf.keras.callbacks.EarlyStopping(monitor="val_accuracy",patience=3,restore_best_weights=True,)
-
-history = model.fit(
-    X_train,
-    y_train,
-    validation_split=0.30,
-    epochs=20,
-    batch_size=64,
-    callbacks=[early_stopping],
-    verbose=1,
-)
-
-# 6. Évaluation sur les données de test
-test_loss, test_accuracy = model.evaluate(X_test, y_test, verbose=0)
-print(f"Test loss: {test_loss:.4f}")
-print(f"Test accuracy: {test_accuracy:.4f}")
-
-# 7. Prédiction sur une image
-predictions = model.predict(X_test[:10], verbose=0)
-predicted_labels = np.argmax(predictions, axis=1)
-
-for index, predicted_label in enumerate(predicted_labels):
-    real_label = y_test[index]
-    print(
-        f"Image {index}: predicted={class_names[predicted_label]}, "
-        f"real={class_names[real_label]}"
+    # Arrêt anticipé sur la validation pour éviter le surapprentissage et restaurer les meilleurs poids
+    early_stopping = tf.keras.callbacks.EarlyStopping(
+        monitor="val_accuracy",
+        patience=3,
+        restore_best_weights=True,
     )
 
+    t0 = time.perf_counter()
+    history = model.fit(
+        X_train,
+        y_train,
+        validation_data=(X_val, y_val),
+        epochs=20,
+        batch_size=64,
+        callbacks=[early_stopping],
+        verbose=2,
+    )
+    train_time_s = time.perf_counter() - t0
 
-#transfert learning approach
+    # Évaluation finale unique sur le jeu de test
+    probs = model.predict(X_test, verbose=0)
+    y_pred = np.argmax(probs, axis=1)
 
+    res = common.save_results(
+        "cnn_base",
+        y_test,
+        y_pred,
+        model="CNN 3 conv (32/64/128) + Dense 128 + Dropout 0.3",
+        framework="keras",
+        n_params=model.count_params(),
+        train_time_s=train_time_s,
+        epochs=len(history.history["loss"]),
+        history=common.keras_history(history),
+        params={
+            "optimizer": "adam",
+            "lr": 1e-3,
+            "batch_size": 64,
+            "max_epochs": 20,
+            "patience": 3,
+            "dropout": 0.3,
+            "seed": common.SEED,
+        },
+        notes="CNN de base entraîné sur le split commun 5600/1400/3000.",
+    )
 
-import matplotlib.pyplot as plt
-import tensorflow as tf
-from tensorflow import keras
-from tensorflow.keras import layers
-from sklearn.metrics import classification_report, confusion_matrix
+    common.plot_history(res["history"], "cnn/cnn_base_courbes.png", title="CNN de base")
+    common.plot_confusion(
+        res["confusion_matrix"],
+        "cnn/cnn_base_confusion.png",
+        title="CNN de base - Matrice de confusion (test)",
+    )
 
-tf.random.set_seed(42)
+    # --- Interprétation : galerie d'erreurs, filtres de conv1 et feature maps ---
+    import matplotlib.pyplot as plt
 
-IMG_SIZE = 96
-BATCH_SIZE = 64
-EPOCHS_PHASE1 = 10
-EPOCHS_PHASE2 = 10
+    # 1. Galerie des 20 erreurs les plus confiantes sur le jeu de test
+    err_idx = np.where(y_pred != y_test)[0]
+    confs = probs[err_idx, y_pred[err_idx]]
+    top_err = err_idx[np.argsort(-confs)[:20]]
 
-X_train_tl = X_train
-X_test_tl = X_test
+    fig, axes = plt.subplots(4, 5, figsize=(11, 9))
+    for ax, idx in zip(axes.flat, top_err):
+        ax.imshow(X_test[idx, ..., 0], cmap="gray")
+        ax.set_title(
+            f"Vrai: {common.CLASSES[y_test[idx]]}\nPrédit: {common.CLASSES[y_pred[idx]]} ({probs[idx, y_pred[idx]]:.0%})",
+            fontsize=8,
+        )
+        ax.axis("off")
+    fig.suptitle("CNN de base : 20 erreurs les plus confiantes (test)", fontsize=12)
+    fig.tight_layout()
+    common._save(fig, "cnn/cnn_base_erreurs.png")
 
-base_model = keras.applications.MobileNetV2(
-    input_shape=(IMG_SIZE, IMG_SIZE, 3),
-    include_top=False,
-    weights="imagenet",
-)
-base_model.trainable = False
+    # 2. Visualisation des 32 filtres 3x3 de la première couche convolutive
+    weights, _ = model.get_layer("conv1").get_weights()  # (3, 3, 1, 32)
+    fig, axes = plt.subplots(4, 8, figsize=(10, 5.2))
+    vmax = np.abs(weights).max()
+    for i, ax in enumerate(axes.flat):
+        ax.imshow(weights[:, :, 0, i], cmap="RdBu_r", vmin=-vmax, vmax=vmax)
+        ax.set_title(f"F{i}", fontsize=7)
+        ax.axis("off")
+    fig.suptitle("Filtres 3x3 appris par la 1re couche (conv1)", fontsize=11)
+    fig.tight_layout()
+    common._save(fig, "cnn/cnn_base_filtres_conv1.png")
 
-inputs = keras.Input(shape=(28, 28, 1))
-x = layers.Resizing(IMG_SIZE, IMG_SIZE)(inputs)
-x = layers.Concatenate()([x, x, x])
-x = layers.Rescaling(scale=2.0, offset=-1.0)(x)
-x = base_model(x, training=False)
-x = layers.GlobalAveragePooling2D()(x)
-x = layers.Dropout(0.2)(x)
-outputs = layers.Dense(10, activation="softmax")(x)
+    # 3. Feature maps des 3 couches convolutives pour 3 images de classes différentes
+    conv_outputs = [model.get_layer(name).output for name in ("conv1", "conv2", "conv3")]
+    act_model = tf.keras.Model(inputs=model.input, outputs=conv_outputs)
+    sample_classes = [0, 7, 9]  # T-shirt/top, Sneaker, Ankle boot
+    sample_idx = [int(np.where(y_test == c)[0][0]) for c in sample_classes]
+    acts = act_model.predict(X_test[sample_idx], verbose=0)
 
-tl_model = keras.Model(inputs, outputs, name="mobilenetv2_transfer")
-tl_model.summary()
-
-early_stop = keras.callbacks.EarlyStopping(
-    monitor="val_loss", patience=3, restore_best_weights=True
-)
-
-tl_model.compile(
-    optimizer=keras.optimizers.Adam(learning_rate=1e-3),
-    loss="sparse_categorical_crossentropy",
-    metrics=["accuracy"],
-)
-history_phase1 = tl_model.fit(
-    X_train_tl, y_train,
-    validation_split=0.3,
-    batch_size=BATCH_SIZE,
-    epochs=EPOCHS_PHASE1,
-    callbacks=[early_stop],
-    verbose=2,
-)
-
-base_model.trainable = True
-for layer in base_model.layers:
-    if isinstance(layer, layers.BatchNormalization):
-        layer.trainable = False
-tl_model.compile(
-    optimizer=keras.optimizers.Adam(learning_rate=1e-5),
-    loss="sparse_categorical_crossentropy",
-    metrics=["accuracy"],
-)
-history_phase2 = tl_model.fit(
-    X_train_tl, y_train,
-    validation_split=0.3,
-    batch_size=BATCH_SIZE,
-    epochs=EPOCHS_PHASE2,
-    callbacks=[early_stop],
-    verbose=2,
-)
-
-tl_loss, tl_acc = tl_model.evaluate(X_test_tl, y_test, verbose=0)
-print(f"\n[Transfer learning] Test loss : {tl_loss:.4f} | Test accuracy : {tl_acc:.4f}")
-
-y_pred_tl = np.argmax(tl_model.predict(X_test_tl, verbose=0), axis=1)
-print(classification_report(y_test, y_pred_tl, target_names=class_names,
-                            digits=3, zero_division=0))
-print("Matrice de confusion (lignes = vraie classe, colonnes = prédiction) :")
-with pd.option_context("display.width", 200, "display.max_columns", None):
-    print(pd.DataFrame(confusion_matrix(y_test, y_pred_tl),
-                       index=class_names, columns=class_names))
-
-acc = history_phase1.history["accuracy"] + history_phase2.history["accuracy"]
-val_acc = history_phase1.history["val_accuracy"] + history_phase2.history["val_accuracy"]
-n1 = len(history_phase1.history["accuracy"])
-
-plt.figure(figsize=(7, 4))
-plt.plot(acc, label="Train")
-plt.plot(val_acc, label="Validation")
-plt.axvline(n1 - 0.5, color="gray", linestyle="--", label="Début du fine-tuning")
-plt.title("Transfer learning (MobileNetV2) : accuracy")
-plt.xlabel("Époque")
-plt.ylabel("Accuracy")
-plt.legend()
-plt.tight_layout()
-courbes_path = Path(__file__).resolve().parent / "transfer_learning_curves.png"
-plt.savefig(courbes_path)
-print(f"Courbes enregistrées dans {courbes_path}")
-
-print("\n=== Comparaison sur le même test set ===")
-print(f"CNN from scratch  : accuracy = {test_accuracy:.4f} | {model.count_params():,} paramètres")
-print(f"Transfer learning : accuracy = {tl_acc:.4f} | {tl_model.count_params():,} paramètres")
+    fig, axes = plt.subplots(3, 4, figsize=(10, 7.5))
+    col_titles = ["Image d'origine", "conv1 (26x26)", "conv2 (11x11)", "conv3 (3x3)"]
+    for row, idx in enumerate(sample_idx):
+        axes[row, 0].imshow(X_test[idx, ..., 0], cmap="gray")
+        axes[row, 0].set_ylabel(common.CLASSES[y_test[idx]], fontsize=9)
+        for col, layer_act in enumerate(acts, start=1):
+            # Moyenne des activations sur les filtres pour montrer les zones activées à chaque niveau
+            axes[row, col].imshow(layer_act[row].mean(axis=-1), cmap="viridis")
+        for col in range(4):
+            axes[row, col].set_xticks([])
+            axes[row, col].set_yticks([])
+            if row == 0:
+                axes[row, col].set_title(col_titles[col], fontsize=10)
+    fig.suptitle("Feature maps moyennes à travers les 3 couches convolutives", fontsize=12)
+    fig.tight_layout()
+    common._save(fig, "cnn/cnn_base_feature_maps.png")
