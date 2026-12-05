@@ -93,7 +93,55 @@ petit, mais il va toujours dans le même sens. En échange, MobileNetV2 a 3,1 fo
 Pour la meilleure accuracy, je garderais DenseNet121. Pour un déploiement, par exemple sur mobile ou pour classer
 un gros catalogue, MobileNetV2 perd moins d'un point et coûte 3 fois moins cher à faire tourner.
 
-### 4.3 Résolution d'entrée
+### 4.3 Comparaison avec le CNN from scratch
+
+| Modèle | Accuracy test | Paramètres | Entraînement |
+|---|---|---|---|
+| CNN from scratch (`cnn_base`, bloc CNN) | 86,1 % (seed 42) | 0,24 M | 32 s |
+| DenseNet121 gelé | 85,9 % | 10 250 entraînés sur 6,96 M | 1,8 min sur GPU |
+| DenseNet121 fine-tuné | 91,5 % ± 0,4 | 6,96 M | 4,8 min sur GPU |
+
+Le fine-tuning gagne 5,4 points sur le CNN de base, avec 29 fois plus de paramètres et un GPU. Le modèle gelé,
+lui, ne fait pas mieux que le petit CNN : des features ImageNet figées ne valent pas des features apprises
+directement sur les vêtements, même avec 30 fois moins de paramètres. Ce qui fait la différence, c'est de partir
+de poids pré-entraînés **et** de les adapter.
+
+Le gain vaut le coût si la précision compte : 43 % d'erreurs en moins. Pour un usage où le coût d'inférence
+compte, MobileNetV2 fine-tuné (90,6 %, 2,2 M de paramètres) garde l'essentiel du gain.
+
+### 4.4 Taille des données : combien d'images faut-il ?
+
+![Taille des données](figures/transfer/taille_donnees.png)
+
+DenseNet121 fine-tuné, entraîné sur 10, 25, 50 et 100 % du train, avec un sous-échantillonnage stratifié (chaque
+classe garde la même proportion). La validation et le test ne changent pas. Chaque taille est lancée avec les seeds
+42, 43 et 44, et le sous-échantillon change avec la seed (`results/tableau_taille_donnees.md`).
+
+| Images d'entraînement | Accuracy test (3 seeds) | F1 Shirt (seed 42) |
+|---|---|---|
+| 560 (10 %) | 81,2 % ± 0,6 | 0,43 |
+| 1 400 (25 %) | 87,4 % ± 0,2 | 0,66 |
+| 2 800 (50 %) | 89,6 % ± 0,3 | 0,70 |
+| 5 600 (100 %) | 91,5 % ± 0,4 | 0,76 |
+| *CNN from scratch, 5 600 images* | *86,1 % (1 seed)* | *0,62* |
+
+Avec seulement 1 400 images, soit 4 fois moins, DenseNet fait déjà mieux (87,4 %) que le CNN from scratch entraîné
+sur tout le train (86,1 %). C'est l'intérêt principal du transfer learning : les features pré-entraînées
+remplacent une partie des données qu'il faudrait pour apprendre les filtres. Chaque doublement des données
+rapporte de moins en moins (+6,2, puis +2,2, puis +1,9 point), mais la courbe monte encore à 5 600 images : plus
+de données aiderait encore.
+
+Shirt est la classe qui souffre le plus du manque de données : son F1 tombe à 0,43 avec 560 images (56 chemises),
+alors que l'accuracy globale reste à 81 %. Les classes faciles (Trouser, Bag) n'ont besoin que de peu d'exemples ;
+distinguer une chemise d'un T-shirt ou d'un pull en demande beaucoup plus.
+
+Toutes les tailles gardent le même nombre d'époques (3 + 8). Avec 560 images, cela fait beaucoup moins de pas
+d'optimisation, et la meilleure époque est la dernière : ce point est probablement un peu sous-estimé. Ces runs
+ont été faits sur une RTX 4060, les autres sur une RTX 2060 ; ça ne change que les temps, qui ne sont pas comparés
+ici. Le bloc Expériences fait la même mesure pour le CNN (`exp_datasize_cnn_*`) : la figure ajoutera
+automatiquement sa courbe quand ces résultats existeront.
+
+### 4.5 Résolution d'entrée
 
 ![Résolution](figures/transfer/resolution.png)
 
@@ -109,7 +157,7 @@ et ces runs n'ont qu'une seed, donc l'écart est à la limite de la significativ
 28x28 : les agrandir davantage n'apporte aucun détail en plus, ça les met seulement à l'échelle que le réseau
 connaît.
 
-### 4.4 Où le modèle se trompe
+### 4.6 Où le modèle se trompe
 
 ![F1 par classe](figures/transfer/f1_par_classe.png)
 
@@ -123,7 +171,7 @@ distingue d'un T-shirt ou d'un pull surtout par son col et ses boutons, qui tien
 Le fine-tuning aide surtout les classes difficiles : le F1 de Shirt passe de 0,63 à 0,76, alors que Trouser ne
 gagne que 0,03 (de 0,96 à 0,99).
 
-### 4.5 Grad-CAM
+### 4.7 Grad-CAM
 
 ![Grad-CAM moyen par classe](figures/transfer/gradcam_tl_densenet121_finetune_moyenne_par_classe.png)
 
@@ -145,7 +193,7 @@ ressemble à un débardeur. Fashion-MNIST a des erreurs d'étiquetage connues, q
 
 ![Erreurs les plus confiantes](figures/transfer/gradcam_tl_densenet121_finetune_erreurs.png)
 
-### 4.6 Lecture des courbes d'apprentissage
+### 4.8 Lecture des courbes d'apprentissage
 
 ![Courbes DenseNet fine-tuné](figures/transfer/tl_densenet121_finetune_courbes.png)
 
@@ -169,11 +217,10 @@ d'écart sont donc à prendre avec prudence.
 
 Le groupe travaille sur un sous-ensemble de 10 000 images, donc 5 600 pour l'entraînement. Avec les 60 000 images
 de Fashion-MNIST, l'écart entre un CNN from scratch et le transfer learning serait probablement plus faible.
-L'expérience « taille des données » du bloc Expériences mesure cet effet, et le script la prend en charge avec
-`--train-fraction`.
+La courbe CNN de l'expérience « taille des données » (bloc Expériences) dira si l'écart se réduit quand le nombre d'images augmente ; la section 4.4 montre déjà que DenseNet garde l'avantage avec 4 fois moins d'images.
 
-Il manque encore la comparaison avec le CNN from scratch du groupe. Elle apparaîtra dans le tableau et les figures
-quand `results/cnn_base.json` existera, en relançant `python transfer_summary.py`.
+Le CNN from scratch n'a qu'une seed (86,1 %) : l'écart de 5,4 points avec DenseNet est largement au-dessus du
+bruit entre seeds (~0,4 à 0,6 point), mais le chiffre exact du CNN peut bouger d'un demi-point.
 
 ## 6. Reproduire
 
@@ -186,6 +233,7 @@ python transfer_learning.py --backbone mobilenet_v2           # MobileNetV2 fine
 python transfer_learning.py --backbone mobilenet_v2 --mode frozen
 python transfer_learning.py --img-size 112                    # idem avec --img-size 64
 python transfer_learning.py --seed 43                         # répétitions (43 et 44, les deux backbones)
+python transfer_learning.py --train-fraction 0.1             # taille des données : 0.1, 0.25, 0.5, seeds 42 à 44
 python gradcam.py                                             # Grad-CAM du DenseNet fine-tuné
 python transfer_summary.py                                    # tableau + figures comparatives
 ```

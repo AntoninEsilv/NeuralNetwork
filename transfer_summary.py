@@ -7,6 +7,13 @@ Produit :
   - figures/transfer/courbes_gele_vs_finetune.png   accuracy de validation par époque : gelé contre fine-tuné
   - figures/transfer/f1_par_classe.png              F1 par classe et par modèle
   - figures/transfer/resolution.png                 effet de la taille d'entrée (si les runs 64 / 112 px existent)
+  - figures/transfer/taille_donnees.png             accuracy en fonction du nombre d'images d'entraînement,
+                                                    DenseNet fine-tuné contre CNN (si les runs exp_datasize_* existent)
+  - results/tableau_taille_donnees.md               les mêmes chiffres en tableau
+
+Il complète aussi le JSON (seed 42) de chaque run répété sur plusieurs seeds avec la moyenne et l'écart-type
+(params.test_accuracy_mean / test_accuracy_std / val_accuracy_mean / val_accuracy_std / seeds), les mêmes champs
+que le bloc Expériences : compare_results.py peut ainsi remplir sa colonne « Accuracy moyenne (seeds) ».
 
 Usage : python transfer_summary.py
 """
@@ -17,6 +24,7 @@ import re
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
@@ -41,14 +49,42 @@ def load():
     return runs
 
 
-def seed_stats(name):
-    """Accuracy test du run `name` (seed 42) et de ses répétitions `name_seedXX` : (moyenne, écart-type, n)."""
-    accs = [json.loads(p.read_text(encoding="utf-8"))["test_accuracy"]
-            for p in [common.RESULTS_DIR / f"{name}.json", *sorted(common.RESULTS_DIR.glob(f"{name}_seed*.json"))]
+def seed_files(name):
+    """Le JSON du run `name` (seed 42) suivi de ses répétitions `name_seedXX.json`, s'ils existent."""
+    return [p for p in [common.RESULTS_DIR / f"{name}.json", *sorted(common.RESULTS_DIR.glob(f"{name}_seed*.json"))]
             if p.exists()]
+
+
+def seed_stats(name):
+    """Accuracy test du run `name` (seed 42) et de ses répétitions `name_seedXX` : (moyenne, écart-type, n).
+
+    Écart-type « échantillon » (ddof=1) : avec 3 seeds, c'est l'estimation non biaisée de la variabilité.
+    """
+    accs = [json.loads(p.read_text(encoding="utf-8"))["test_accuracy"] for p in seed_files(name)]
     if len(accs) < 2:
         return None
     return float(np.mean(accs)), float(np.std(accs, ddof=1)), len(accs)
+
+
+def write_seed_stats():
+    """Ajoute moyenne et écart-type sur les seeds dans le JSON seed 42 de chaque run répété (voir docstring)."""
+    for path in sorted(common.RESULTS_DIR.glob("*.json")):
+        name = path.stem
+        if "_seed" in name or not (name.startswith("tl_") or name.startswith("exp_datasize_tl_")):
+            continue
+        runs = [json.loads(p.read_text(encoding="utf-8")) for p in seed_files(name)]
+        if len(runs) < 2:
+            continue
+        test = [r["test_accuracy"] for r in runs]
+        val = [r["params"]["best_val_acc"] for r in runs]
+        r0 = runs[0]
+        r0["params"].update(
+            seeds=[r["params"]["seed"] for r in runs],
+            test_accuracy_mean=float(np.mean(test)), test_accuracy_std=float(np.std(test, ddof=1)),
+            val_accuracy_mean=float(np.mean(val)), val_accuracy_std=float(np.std(val, ddof=1)),
+        )
+        path.write_text(json.dumps(r0, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Moyenne sur {len(runs)} seeds -> {path.relative_to(common.ROOT)}")
 
 
 def train_time(name, r):
@@ -127,11 +163,11 @@ def table(runs):
             f"| {r['f1_per_class'][common.CLASSES[shirt]]:.4f} "
             f"| {trained:,} | {r['n_params']:,} | {'' if t is None else f'{t:.0f} s'} "
             f"| {'' if inf is None else f'{inf:.2f} ms/image'} "
-            f"| {p.get('best_epoch', '')}{'/' + str(r['epochs']) if r.get('epochs') else ''} |".replace(",", " ")
+            f"| {str(p['best_epoch']) + '/' + str(r['epochs']) if p.get('best_epoch') else ''} |".replace(",", " ")
         )
     out = common.RESULTS_DIR / "tableau_transfer.md"
     out.write_text("\n".join(lines) + "\n\nTest : 3 000 images (300 par classe). Meilleure époque choisie sur la "
-                   "validation. Temps mesurés sur une RTX 2060, hors calibrage cuDNN de la 1re époque de chaque "
+                   "validation. Temps du transfer learning mesurés sur une RTX 2060, hors calibrage cuDNN de la 1re époque de chaque "
                    "phase (voir train_time() dans transfer_summary.py).\n", encoding="utf-8")
     print(f"Tableau -> {out.relative_to(common.ROOT)}")
     print("\n".join(lines))
@@ -162,7 +198,7 @@ def fig_comparaison(runs):
     ax1.set_xlim(0.80, 0.97)
     ax1.set_xlabel("accuracy test, 3 000 images (moustache : ± 1 écart-type sur 3 seeds)", color=INK2)
     ax1.set_title("Performance", loc="left", color=INK, fontsize=11)
-    ax2.set_xlabel("minutes d'entraînement (RTX 2060, hors calibrage cuDNN)", color=INK2)
+    ax2.set_xlabel("minutes d'entraînement (transfer learning : RTX 2060, hors calibrage cuDNN)", color=INK2)
     ax2.set_title("Coût", loc="left", color=INK, fontsize=11)
     ax2.set_xlim(0, max((train_time(n, runs[n]) or 0) for n in names) / 60 * 1.25)
     for ax in (ax1, ax2):
@@ -254,7 +290,81 @@ def fig_resolution(runs):
     save(fig, "resolution.png")
 
 
+def datasize_points(prefix, full_name):
+    """[(n_train, moyenne, écart-type ou None, n_seeds)] pour les runs `<prefix><pourcentage>` et le run complet.
+
+    Le point à 100 % est le run complet du même modèle (`full_name`) : même protocole, tout le train.
+    """
+    pts = {}
+    for path in common.RESULTS_DIR.glob(f"{prefix}*.json"):
+        m = re.fullmatch(re.escape(prefix) + r"(\d+)", path.stem)
+        if m:
+            pts[int(m.group(1))] = path.stem
+    if (common.RESULTS_DIR / f"{full_name}.json").exists():
+        pts.setdefault(100, full_name)
+    out = []
+    for pct, name in sorted(pts.items()):
+        r = json.loads((common.RESULTS_DIR / f"{name}.json").read_text(encoding="utf-8"))
+        st = seed_stats(name)
+        p = r.get("params") or {}
+        if st is None and p.get("test_accuracy_mean") is not None:      # format du bloc Expériences
+            st = (p["test_accuracy_mean"], p.get("test_accuracy_std"), len(p.get("seeds", [])) or None)
+        n_train = p.get("n_train") or round(5600 * pct / 100)
+        out.append((n_train, *(st if st else (r["test_accuracy"], None, 1))))
+    return out
+
+
+def fig_taille_donnees():
+    tl = datasize_points("exp_datasize_tl_", "tl_densenet121_finetune")
+    if len(tl) < 2:
+        return
+    cnn = datasize_points("exp_datasize_cnn_", "cnn_base")
+    series = [("DenseNet121 fine-tuné (transfer learning)", tl, COLORS["densenet121"])]
+    if len(cnn) >= 2:
+        series.append(("CNN from scratch", cnn, COLORS["cnn"]))
+    elif cnn:   # seulement le CNN de base sur tout le train : on l'affiche comme repère
+        series.append(("CNN from scratch (100 % seulement)", cnn, COLORS["cnn"]))
+
+    fig, ax = plt.subplots(figsize=(8.5, 4.5))
+    for lab, pts, c in series:
+        n, m, s = [p[0] for p in pts], [p[1] for p in pts], [p[2] or 0 for p in pts]
+        ax.errorbar(n, m, yerr=s, fmt="-o", color=c, lw=2, ms=7, capsize=4, label=lab)
+        for x, v in zip(n, m):
+            ax.annotate(f"{v:.1%}", (x, v), textcoords="offset points", xytext=(12, -4), ha="left", fontsize=9,
+                        color=INK)
+    ax.set_xscale("log")
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+    ticks = sorted({p[0] for _, pts, _ in series for p in pts})
+    ax.set_xticks(ticks, [f"{t:,}".replace(",", " ") for t in ticks])
+    ax.minorticks_off()
+    ax.set_xlabel("images d'entraînement (échelle log ; validation et test inchangés)", color=INK2)
+    ax.set_ylabel("accuracy test (moyenne ± écart-type sur les seeds)", color=INK2)
+    ax.set_title("Combien d'images faut-il ? Transfer learning contre CNN from scratch", loc="left", color=INK,
+                 fontsize=11)
+    style_axes(ax)
+    ax.grid(axis="y", color=GRID, lw=0.8)
+    ax.legend(frameon=False, fontsize=9, loc="lower right")
+    fig.tight_layout()
+    save(fig, "taille_donnees.png")
+
+    lines = ["| Images d'entraînement | " + " | ".join(lab for lab, _, _ in series) + " |",
+             "|---|" + "---|" * len(series)]
+    for n in ticks:
+        cells = []
+        for _, pts, _ in series:
+            p = next((q for q in pts if q[0] == n), None)
+            cells.append("" if p is None else f"{p[1]:.2%}" + (f" ± {p[2]:.2%} (n={p[3]})" if p[2] else ""))
+        lines.append(f"| {n:,} ({n / 5600:.0%}) | ".replace(",", " ") + " | ".join(cells) + " |")
+    out = common.RESULTS_DIR / "tableau_taille_donnees.md"
+    out.write_text("\n".join(lines) + "\n\nSous-échantillonnage stratifié du train (seed du run), mêmes validation "
+                   "(1 400) et test (3 000) pour toutes les tailles. Même nombre d'époques pour toutes les tailles.\n",
+                   encoding="utf-8")
+    print(f"Tableau -> {out.relative_to(common.ROOT)}")
+    print("\n".join(lines))
+
+
 def main():
+    write_seed_stats()
     runs = load()
     if not runs:
         raise SystemExit("Aucun résultat : lancer d'abord transfer_learning.py")
@@ -264,6 +374,7 @@ def main():
     fig_courbes(runs)
     fig_f1(runs)
     fig_resolution(runs)
+    fig_taille_donnees()
 
 
 if __name__ == "__main__":

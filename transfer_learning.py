@@ -20,7 +20,7 @@ Usage :
   python transfer_learning.py --mode frozen              # DenseNet121, backbone gelé
   python transfer_learning.py --backbone mobilenet_v2    # MobileNetV2, fine-tuning
   python transfer_learning.py --img-size 112             # étude de la résolution d'entrée
-  python transfer_learning.py --train-fraction 0.25      # expérience "taille des données" (fonction de exp_taille_donnees.py)
+  python transfer_learning.py --train-fraction 0.25      # expérience "taille des données" : 25 % du train -> exp_datasize_tl_25
   python transfer_learning.py --quick                    # vérification rapide sur un petit sous-ensemble (rien n'est sauvegardé)
 
 Sorties : results/<nom>.json, figures/transfer/<nom>_courbes.png et _confusion.png, models/<nom>.pt
@@ -49,6 +49,17 @@ BACKBONES = ["densenet121", "mobilenet_v2"]
 # ---------------------------------------------------------------------------
 # 1. Données
 # ---------------------------------------------------------------------------
+def subsample_stratifie(X, y, fraction, seed):
+    """Garde `fraction` du train en conservant la proportion de chaque classe (10 % -> 56 images par classe).
+
+    Stratifié pour que la seule chose qui change soit le nombre d'images, pas l'équilibre des classes.
+    Seule la partie train est réduite : validation et test restent identiques pour toutes les fractions.
+    """
+    from sklearn.model_selection import train_test_split
+    X_sub, _, y_sub, _ = train_test_split(X, y, train_size=fraction, stratify=y, random_state=seed)
+    return X_sub, y_sub
+
+
 def load_data(quick: bool, train_fraction: float, seed: int):
     """Renvoie {"train"|"val"|"test": (X uint8 (N,1,28,28), y int64)} en tenseurs PyTorch.
 
@@ -59,8 +70,12 @@ def load_data(quick: bool, train_fraction: float, seed: int):
     X_train, y_train = d["X_train"], d["y_train"]
 
     if train_fraction < 1.0:
-        # Même sous-échantillon stratifié que le CNN de l'expérience "taille des données" (bloc Expériences)
-        from exp_taille_donnees import subsample
+        # Même sous-échantillon stratifié que le CNN de l'expérience "taille des données" (bloc Expériences) :
+        # on prend la fonction de exp_taille_donnees.py si elle existe, sinon la copie identique ci-dessous.
+        try:
+            from exp_taille_donnees import subsample
+        except ImportError:
+            subsample = subsample_stratifie
         X_train, y_train = subsample(X_train, y_train, train_fraction, seed)
 
     splits = {"train": (X_train, y_train), "val": (d["X_val"], d["y_val"]), "test": (d["X_test"], d["y_test"])}
@@ -218,8 +233,9 @@ def predict(model, data, args, device):
 
 def run_name(args) -> str:
     if args.train_fraction < 1.0:
-        return f"exp_datasize_tl_{round(args.train_fraction * 100)}"
-    name = f"tl_{args.backbone}_{args.mode}"
+        name = f"exp_datasize_tl_{round(args.train_fraction * 100)}"
+    else:
+        name = f"tl_{args.backbone}_{args.mode}"
     if args.img_size != 224:
         name += f"_{args.img_size}px"
     if args.seed != common.SEED:

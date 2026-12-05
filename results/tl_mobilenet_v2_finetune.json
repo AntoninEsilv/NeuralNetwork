@@ -164,7 +164,16 @@
     "best_epoch": 10,
     "best_val_acc": 0.9121428571428571,
     "inference_ms_per_image": 0.5257580280303955,
-    "device": "NVIDIA GeForce RTX 2060"
+    "device": "NVIDIA GeForce RTX 2060",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "test_accuracy_mean": 0.9064444444444444,
+    "test_accuracy_std": 0.0035329140212410413,
+    "val_accuracy_mean": 0.9154761904761904,
+    "val_accuracy_std": 0.004592214648091875
   },
   "history": {
     "train_loss": [
