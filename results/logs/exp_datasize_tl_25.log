@@ -1,0 +1,40 @@
+Run : exp_datasize_tl_25 | device : NVIDIA GeForce RTX 4060
+Tailles : train=1400, val=1400, test=3000 | images agrandies en 224x224x3
+
+=== Phase 1 : 3 époque(s), lr max=0.001, paramètres entraînables=10,250 ===
+[Phase 1] époque 1/3 | train loss 2.1528 acc 0.2757 | val loss 1.5914 acc 0.6000 | 5s  <- meilleur
+[Phase 1] époque 2/3 | train loss 1.4493 acc 0.7171 | val loss 1.1498 acc 0.7479 | 8s  <- meilleur
+[Phase 1] époque 3/3 | train loss 1.2679 acc 0.7650 | val loss 1.0887 acc 0.7643 | 7s  <- meilleur
+
+=== Phase 2 : 8 époque(s), lr max=0.0001, paramètres entraînables=6,964,106 ===
+[Phase 2] époque 1/8 | train loss 1.7774 acc 0.4043 | val loss 1.1985 acc 0.7071 | 11s
+[Phase 2] époque 2/8 | train loss 1.0049 acc 0.8043 | val loss 0.5867 acc 0.8271 | 12s  <- meilleur
+[Phase 2] époque 3/8 | train loss 0.8219 acc 0.8743 | val loss 0.4831 acc 0.8671 | 11s  <- meilleur
+[Phase 2] époque 4/8 | train loss 0.7383 acc 0.9200 | val loss 0.4429 acc 0.8779 | 11s  <- meilleur
+[Phase 2] époque 5/8 | train loss 0.6774 acc 0.9436 | val loss 0.4190 acc 0.8857 | 8s  <- meilleur
+[Phase 2] époque 6/8 | train loss 0.6396 acc 0.9600 | val loss 0.3969 acc 0.8979 | 6s  <- meilleur
+[Phase 2] époque 7/8 | train loss 0.6262 acc 0.9736 | val loss 0.3888 acc 0.8957 | 6s
+[Phase 2] époque 8/8 | train loss 0.6211 acc 0.9729 | val loss 0.3899 acc 0.8943 | 11s
+
+=== Test : meilleur modèle = époque 9 (val acc 0.8979) ===
+              precision    recall  f1-score   support
+
+ T-shirt/top     0.8203    0.8067    0.8134       300
+     Trouser     0.9966    0.9667    0.9814       300
+    Pullover     0.8808    0.7633    0.8179       300
+       Dress     0.8333    0.9000    0.8654       300
+        Coat     0.7922    0.8133    0.8026       300
+      Sandal     0.9858    0.9267    0.9553       300
+       Shirt     0.6415    0.6800    0.6602       300
+     Sneaker     0.8845    0.9700    0.9253       300
+         Bag     0.9736    0.9833    0.9784       300
+  Ankle boot     0.9724    0.9400    0.9559       300
+
+    accuracy                         0.8750      3000
+   macro avg     0.8781    0.8750    0.8756      3000
+weighted avg     0.8781    0.8750    0.8756      3000
+
+[exp_datasize_tl_25] test acc = 0.8750 | macro F1 = 0.8756 -> results\exp_datasize_tl_25.json
+Figure -> figures\transfer\exp_datasize_tl_25_courbes.png
+Figure -> figures\transfer\exp_datasize_tl_25_confusion.png
+Modèle -> models/exp_datasize_tl_25.pt | entraînement 97s | inférence 1.97 ms/image

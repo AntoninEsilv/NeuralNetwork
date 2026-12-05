@@ -112,8 +112,9 @@ Tableau généré par `compare_results.py` (jeu de test : 3 000 images), trié p
 > Tableau à mettre à jour une fois tous les modèles au format commun :
 > relancer `python compare_results.py` et recopier `results/tableau_comparatif.md`.
 
-Résultat provisoire du transfer learning (pas encore au format commun) :
-**DenseNet121** (phase 1 gelée + fine-tuning, `densenet_transfer.py`) : **92,2 %** d'accuracy test.
+Transfer learning (détail dans [`transfer_learning.md`](transfer_learning.md) et `results/tableau_transfer.md`) :
+**DenseNet121 fine-tuné : 91,5 % ± 0,4** sur 3 seeds (91,9 % avec la seed 42), MobileNetV2 fine-tuné :
+90,6 % ± 0,4, et seulement 85,9 % pour DenseNet121 quand on n'entraîne que la dernière couche.
 
 Figures de synthèse : `figures/comparaison/accuracy.png`, `f1_par_classe.png`,
 `accuracy_vs_parametres.png`.
@@ -125,7 +126,7 @@ Figures de synthèse : `figures/comparaison/accuracy.png`, `f1_par_classe.png`,
 - **Le CNN de base** (86,6 %) ne gagne qu'environ 1 point sur le MLP (85,4 %), à nombre de
   paramètres comparable (~240 000) : avec 5 600 images centrées sur fond noir, la structure
   spatiale apporte peu à ce stade. *(à confirmer avec les variantes du CNN)*
-- **Le transfer learning** (DenseNet121, 92,2 %) est le meilleur modèle : +5,6 points sur le CNN,
+- **Le transfer learning** (DenseNet121 fine-tuné, 91,5 % ± 0,4) est le meilleur modèle : +4,9 points sur le CNN,
   malgré l'écart de domaine (photos couleur ImageNet contre petites images grises 28×28), mais
   avec ~29 fois plus de paramètres et un GPU nécessaire.
 - **L'augmentation de données** n'aide pas dans notre configuration : le flip horizontal est
@@ -139,4 +140,4 @@ Figures de synthèse : `figures/comparaison/accuracy.png`, `f1_par_classe.png`,
 - *(à compléter)* Résultats des autres expériences (régularisation, optimiseurs, taille des données).
 - Dans tous les modèles, la classe **Shirt** reste la plus difficile, confondue avec
   T-shirt/top, Pullover et Coat, ce qu'annonçait déjà l'analyse exploratoire. Même DenseNet n'en
-  reconnaît que 80 % (240 sur 300).
+  reconnaît que 77 % (231 sur 300).

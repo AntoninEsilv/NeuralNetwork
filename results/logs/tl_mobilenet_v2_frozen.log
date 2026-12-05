@@ -1,0 +1,37 @@
+Run : tl_mobilenet_v2_frozen | device : NVIDIA GeForce RTX 2060
+Tailles : train=5600, val=1400, test=3000 | images agrandies en 224x224x3
+
+=== Phase 1 : 10 époque(s), lr max=0.001, paramètres entraînables=12,810 ===
+[Phase 1] époque 1/10 | train loss 1.8618 acc 0.4516 | val loss 0.9482 acc 0.8007 | 18s  <- meilleur
+[Phase 1] époque 2/10 | train loss 1.0124 acc 0.8093 | val loss 0.5931 acc 0.8357 | 4s  <- meilleur
+[Phase 1] époque 3/10 | train loss 0.9116 acc 0.8413 | val loss 0.5215 acc 0.8521 | 4s  <- meilleur
+[Phase 1] époque 4/10 | train loss 0.8789 acc 0.8532 | val loss 0.5031 acc 0.8521 | 4s
+[Phase 1] époque 5/10 | train loss 0.8581 acc 0.8579 | val loss 0.4850 acc 0.8593 | 4s  <- meilleur
+[Phase 1] époque 6/10 | train loss 0.8467 acc 0.8654 | val loss 0.4732 acc 0.8600 | 4s  <- meilleur
+[Phase 1] époque 7/10 | train loss 0.8320 acc 0.8746 | val loss 0.4697 acc 0.8650 | 4s  <- meilleur
+[Phase 1] époque 8/10 | train loss 0.8262 acc 0.8741 | val loss 0.4691 acc 0.8614 | 4s
+[Phase 1] époque 9/10 | train loss 0.8246 acc 0.8752 | val loss 0.4656 acc 0.8629 | 4s
+[Phase 1] époque 10/10 | train loss 0.8157 acc 0.8816 | val loss 0.4655 acc 0.8643 | 4s
+
+=== Test : meilleur modèle = époque 7 (val acc 0.8650) ===
+              precision    recall  f1-score   support
+
+ T-shirt/top     0.7944    0.8500    0.8213       300
+     Trouser     0.9930    0.9467    0.9693       300
+    Pullover     0.8481    0.8000    0.8233       300
+       Dress     0.8312    0.8700    0.8502       300
+        Coat     0.7673    0.8133    0.7896       300
+      Sandal     0.9589    0.9333    0.9459       300
+       Shirt     0.6316    0.5600    0.5936       300
+     Sneaker     0.8938    0.9533    0.9226       300
+         Bag     0.9578    0.9833    0.9704       300
+  Ankle boot     0.9589    0.9333    0.9459       300
+
+    accuracy                         0.8643      3000
+   macro avg     0.8635    0.8643    0.8632      3000
+weighted avg     0.8635    0.8643    0.8632      3000
+
+[tl_mobilenet_v2_frozen] test acc = 0.8643 | macro F1 = 0.8632 -> results\tl_mobilenet_v2_frozen.json
+Figure -> figures\transfer\tl_mobilenet_v2_frozen_courbes.png
+Figure -> figures\transfer\tl_mobilenet_v2_frozen_confusion.png
+Modèle -> models/tl_mobilenet_v2_frozen.pt | entraînement 52s | inférence 0.52 ms/image
