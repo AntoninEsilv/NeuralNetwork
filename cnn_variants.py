@@ -158,5 +158,6 @@ if __name__ == "__main__":
         print(f"\n=== Entraînement {name} ({desc}) ===")
         all_results.append(run_variant(name, desc, cfg, data))
 
-    all_results.sort(key=lambda r: r["test_accuracy"])
+    # Tri sur la validation : c'est elle qui sert à comparer et choisir les variantes, le test ne sert qu'à la mesure finale
+    all_results.sort(key=lambda r: max(r["history"]["val_acc"]))
     plot_summary(all_results)

@@ -13,12 +13,29 @@ import tensorflow as tf
 import common
 
 
-def build_cnn(augmentation=None):
+def build_cnn(augmentation=None, dropout=0.3, l2=0.0, batchnorm=False, optimizer="adam"):
     """Construit et compile le CNN de base (3 blocs Conv2D + classifieur Dense).
 
-    Paramètre optionnel `augmentation` : couche Keras appliquée uniquement en
-    entraînement (utile pour le module d'expériences).
+    Avec les valeurs par défaut, on obtient exactement le CNN de base (`cnn_base`).
+    Les paramètres servent au module d'expériences, qui change une seule chose à la fois :
+      - augmentation : couche Keras appliquée uniquement en entraînement (None = aucune)
+      - dropout      : taux de Dropout après la couche Dense (0 = pas de Dropout)
+      - l2           : coefficient de régularisation L2 sur les poids des Conv2D et Dense (0 = aucune)
+      - batchnorm    : BatchNormalization après chaque convolution (Conv -> BatchNorm -> ReLU)
+      - optimizer    : nom Keras ("adam", "sgd", "rmsprop"...) ou objet optimiseur (pour régler le lr)
     """
+    # L2 : ajoute l2 * somme(poids²) à la loss, ce qui pousse les poids vers de petites valeurs
+    reg = tf.keras.regularizers.L2(l2) if l2 > 0 else None
+
+    def conv_block(x, filters, name):
+        if not batchnorm:
+            return tf.keras.layers.Conv2D(filters, (3, 3), activation="relu", kernel_regularizer=reg, name=name)(x)
+        # BatchNorm avant l'activation : elle normalise la sortie brute de la convolution.
+        # Le biais de la convolution est inutile (BatchNorm a son propre décalage beta).
+        x = tf.keras.layers.Conv2D(filters, (3, 3), use_bias=False, kernel_regularizer=reg, name=name)(x)
+        x = tf.keras.layers.BatchNormalization(name=f"{name}_bn")(x)
+        return tf.keras.layers.Activation("relu", name=f"{name}_relu")(x)
+
     inputs = tf.keras.Input(shape=(28, 28, 1))
     x = inputs
     if augmentation is not None:
@@ -26,26 +43,27 @@ def build_cnn(augmentation=None):
 
     # Extraction progressive des motifs visuels : bords simples -> textures -> formes
     # Noyaux 3x3 : bon compromis entre champ récepteur local et nombre de paramètres
-    x = tf.keras.layers.Conv2D(32, (3, 3), activation="relu", name="conv1")(x)
+    x = conv_block(x, 32, "conv1")
     # MaxPooling 2x2 : divise la résolution par 2 pour réduire le coût et gagner en invariance locale
     x = tf.keras.layers.MaxPooling2D((2, 2), name="pool1")(x)
 
-    x = tf.keras.layers.Conv2D(64, (3, 3), activation="relu", name="conv2")(x)
+    x = conv_block(x, 64, "conv2")
     x = tf.keras.layers.MaxPooling2D((2, 2), name="pool2")(x)
 
-    x = tf.keras.layers.Conv2D(128, (3, 3), activation="relu", name="conv3")(x)
+    x = conv_block(x, 128, "conv3")
 
     # Passage des cartes 2D (3x3x128) vers un vecteur 1D pour la classification
     x = tf.keras.layers.Flatten(name="flatten")(x)
-    x = tf.keras.layers.Dense(128, activation="relu", name="dense1")(x)
-    # Dropout 0.3 : désactive 30 % des neurones à l'entraînement pour limiter le surapprentissage
-    x = tf.keras.layers.Dropout(0.3, name="dropout")(x)
+    x = tf.keras.layers.Dense(128, activation="relu", kernel_regularizer=reg, name="dense1")(x)
+    # Dropout 0.3 (par défaut) : désactive 30 % des neurones à l'entraînement pour limiter le surapprentissage
+    if dropout > 0:
+        x = tf.keras.layers.Dropout(dropout, name="dropout")(x)
     outputs = tf.keras.layers.Dense(10, activation="softmax", name="output")(x)
 
     model = tf.keras.Model(inputs, outputs, name="cnn_base")
     # Adam converge rapidement sans réglage fin ; sparse_categorical_crossentropy évite le one-hot
     model.compile(
-        optimizer="adam",
+        optimizer=optimizer,
         loss="sparse_categorical_crossentropy",
         metrics=["accuracy"],
     )
