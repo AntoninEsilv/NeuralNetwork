@@ -9,7 +9,8 @@ import common
 from network import build_cnn
 
 
-BASE_CONFIG = {"optimizer": "adam", "learning_rate": 1e-4}
+# Même optimiseur que cnn_base (Adam, lr par défaut de Keras) : chaque expérience ne change qu'une chose.
+BASE_CONFIG = {"optimizer": "adam", "learning_rate": 1e-3}
 
 
 def build_augmentation(level):
@@ -32,23 +33,23 @@ def build_augmentation(level):
 def make_optimizer(config):
     """Construit les optimiseurs avec les taux demandés par la configuration."""
     name = config.get("optimizer", "adam").lower()
-    learning_rate = config.get("learning_rate")
+    learning_rate = config.get("learning_rate", BASE_CONFIG["learning_rate"])
     if name == "sgd":
         return tf.keras.optimizers.SGD(
-            learning_rate=learning_rate if learning_rate is not None else 1e-4,
+            learning_rate=learning_rate,
             momentum=config.get("momentum", 0.0),
         )
     if name == "rmsprop":
         return tf.keras.optimizers.RMSprop(
-            learning_rate=learning_rate if learning_rate is not None else 1e-4,
+            learning_rate=learning_rate,
         )
     if name == "adam":
         return tf.keras.optimizers.Adam(
-            learning_rate=learning_rate if learning_rate is not None else 1e-4,
+            learning_rate=learning_rate,
         )
     if name == "adamw":
         return tf.keras.optimizers.AdamW(
-            learning_rate=learning_rate if learning_rate is not None else 1e-4,
+            learning_rate=learning_rate,
         )
     raise ValueError(f"Optimiseur non pris en charge : {name}")
 
@@ -90,10 +91,13 @@ def run(config, seed, *, epochs=30, patience=5, batch_size=64, data=None):
     )
     train_time_s = time.perf_counter() - start
 
+    # Validation mesurée sur les poids finaux, ceux qui servent au test : les meilleurs avec
+    # early stopping (restore_best_weights), ceux de la dernière époque sans.
+    _, val_accuracy = model.evaluate(data["X_val"], data["y_val"], verbose=0)
     y_pred = np.argmax(model.predict(data["X_test"], verbose=0), axis=1)
     return {
         "seed": seed,
-        "val_accuracy": float(max(history.history["val_accuracy"])),
+        "val_accuracy": float(val_accuracy),
         "y_true": data["y_test"],
         "y_pred": y_pred,
         "history": common.keras_history(history),

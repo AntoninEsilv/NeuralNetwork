@@ -25,7 +25,7 @@ def read_result(path):
 def choose_best(paths):
     """Choisit la configuration ayant la meilleure moyenne de validation."""
     candidates = []
-    for path in paths:
+    for path in sorted(paths):  # ordre fixe : en cas d'égalité, le premier fichier l'emporte
         result = read_result(path)
         params = result.get("params") or {}
         val_accuracy = params.get("val_accuracy_mean")
