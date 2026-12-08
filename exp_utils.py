@@ -30,6 +30,26 @@ def build_augmentation(level):
     return tf.keras.Sequential(layers, name=f"augmentation_niveau_{level}") if layers else None
 
 
+def augment_dataset(X, y, level, seed=common.SEED):
+    """Ajoute des images déformées au jeu d'entraînement sans supprimer les originales.
+
+    - level == 0 : retourne (X, y) inchangés (5 600 images).
+    - level == 1 : ajoute les 5 600 images retournées horizontalement (11 200 images).
+    - level >= 2 : ajoute 5 600 images déformées (flip + translation / zoom + rotation).
+    """
+    if not level or level <= 0:
+        return X, y
+    common.set_seed(seed)
+    if level == 1:
+        X_def = tf.image.flip_left_right(X).numpy()
+    else:
+        aug_layer = build_augmentation(level)
+        X_def = aug_layer(tf.convert_to_tensor(X), training=True).numpy()
+    X_aug = np.concatenate([X, X_def], axis=0)
+    y_aug = np.concatenate([y, y], axis=0)
+    return X_aug, y_aug
+
+
 def make_optimizer(config):
     """Construit les optimiseurs avec les taux demandés par la configuration."""
     name = config.get("optimizer", "adam").lower()
@@ -54,14 +74,24 @@ def make_optimizer(config):
     raise ValueError(f"Optimiseur non pris en charge : {name}")
 
 
-def run(config, seed, *, epochs=30, patience=5, batch_size=64, data=None):
+def run(config, seed, *, epochs=30, patience=5, batch_size=64, data=None, evaluate_test=True):
     """Entraîne une configuration, choisit sur validation et évalue sur le test."""
     common.set_seed(seed)
     if data is None:
         data = common.load_split()
 
+    X_train, y_train = data["X_train"], data["y_train"]
     level = config.get("augmentation_level")
-    augmentation = build_augmentation(level) if level is not None else None
+    aug_mode = config.get("augmentation_mode", "ajout")
+    augmentation = None
+    if level is not None and level > 0:
+        if aug_mode == "remplacement":
+            # Mode remplacement (à la volée dans le modèle)
+            augmentation = build_augmentation(level)
+        else:
+            # Mode ajout : conserve les images originales et ajoute des versions déformées
+            X_train, y_train = augment_dataset(X_train, y_train, level, seed=seed)
+
     optimizer = make_optimizer(config)
     model = build_cnn(
         augmentation=augmentation,
@@ -81,8 +111,8 @@ def run(config, seed, *, epochs=30, patience=5, batch_size=64, data=None):
 
     start = time.perf_counter()
     history = model.fit(
-        data["X_train"],
-        data["y_train"],
+        X_train,
+        y_train,
         validation_data=(data["X_val"], data["y_val"]),
         epochs=epochs,
         batch_size=batch_size,
@@ -94,16 +124,17 @@ def run(config, seed, *, epochs=30, patience=5, batch_size=64, data=None):
     # Validation mesurée sur les poids finaux, ceux qui servent au test : les meilleurs avec
     # early stopping (restore_best_weights), ceux de la dernière époque sans.
     _, val_accuracy = model.evaluate(data["X_val"], data["y_val"], verbose=0)
-    y_pred = np.argmax(model.predict(data["X_test"], verbose=0), axis=1)
+    y_pred = np.argmax(model.predict(data["X_test"], verbose=0), axis=1) if evaluate_test else None
     return {
         "seed": seed,
         "val_accuracy": float(val_accuracy),
-        "y_true": data["y_test"],
+        "y_true": data["y_test"] if evaluate_test else None,
         "y_pred": y_pred,
         "history": common.keras_history(history),
         "epochs": len(history.history["loss"]),
         "train_time_s": train_time_s,
         "n_params": model.count_params(),
+        "n_train": int(len(y_train)),
     }
 
 
