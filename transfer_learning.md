@@ -117,16 +117,17 @@ DenseNet121 fine-tuné, entraîné sur 10, 25, 50 et 100 % du train, avec un sou
 classe garde la même proportion). La validation et le test ne changent pas. Chaque taille est lancée avec les seeds
 42, 43 et 44, et le sous-échantillon change avec la seed (`results/tableau_taille_donnees.md`).
 
-| Images d'entraînement | Accuracy test (3 seeds) | F1 Shirt (seed 42) |
-|---|---|---|
-| 560 (10 %) | 81,2 % ± 0,6 | 0,43 |
-| 1 400 (25 %) | 87,4 % ± 0,2 | 0,66 |
-| 2 800 (50 %) | 89,6 % ± 0,3 | 0,70 |
-| 5 600 (100 %) | 91,5 % ± 0,4 | 0,76 |
-| *CNN from scratch, 5 600 images* | *86,1 % (1 seed)* | *0,62* |
+| Images d'entraînement | DenseNet121 (3 seeds) | F1 Shirt DenseNet (seed 42) | CNN from scratch (3 seeds) |
+|---|---|---|---|
+| 560 (10 %) | 81,2 % ± 0,6 | 0,43 | 78,2 % ± 1,3 |
+| 1 400 (25 %) | 87,4 % ± 0,2 | 0,66 | 82,8 % ± 0,7 |
+| 2 800 (50 %) | 89,6 % ± 0,3 | 0,70 | 84,4 % ± 1,0 |
+| 5 600 (100 %) | 91,5 % ± 0,4 | 0,76 | 86,5 % ± 0,4 |
 
+La colonne CNN vient du bloc Expériences (`exp_datasize_cnn_*`) : le CNN de base, avec les mêmes sous-échantillons.
 Avec seulement 1 400 images, soit 4 fois moins, DenseNet fait déjà mieux (87,4 %) que le CNN from scratch entraîné
-sur tout le train (86,1 %). C'est l'intérêt principal du transfer learning : les features pré-entraînées
+sur tout le train (86,5 %). L'écart entre les deux ne se referme pas avec plus de données : 3 points à 560 images,
+puis environ 5 points à partir de 2 800. C'est l'intérêt principal du transfer learning : les features pré-entraînées
 remplacent une partie des données qu'il faudrait pour apprendre les filtres. Chaque doublement des données
 rapporte de moins en moins (+6,2, puis +2,2, puis +1,9 point), mais la courbe monte encore à 5 600 images : plus
 de données aiderait encore.
@@ -138,8 +139,7 @@ distinguer une chemise d'un T-shirt ou d'un pull en demande beaucoup plus.
 Toutes les tailles gardent le même nombre d'époques (3 + 8). Avec 560 images, cela fait beaucoup moins de pas
 d'optimisation, et la meilleure époque est la dernière : ce point est probablement un peu sous-estimé. Ces runs
 ont été faits sur une RTX 4060, les autres sur une RTX 2060 ; ça ne change que les temps, qui ne sont pas comparés
-ici. Le bloc Expériences fait la même mesure pour le CNN (`exp_datasize_cnn_*`) : la figure ajoutera
-automatiquement sa courbe quand ces résultats existeront.
+ici.
 
 ### 4.5 Résolution d'entrée
 
@@ -216,11 +216,12 @@ Les runs gelés et l'étude de résolution n'ont qu'une seed. Les conclusions qu
 d'écart sont donc à prendre avec prudence.
 
 Le groupe travaille sur un sous-ensemble de 10 000 images, donc 5 600 pour l'entraînement. Avec les 60 000 images
-de Fashion-MNIST, l'écart entre un CNN from scratch et le transfer learning serait probablement plus faible.
-La courbe CNN de l'expérience « taille des données » (bloc Expériences) dira si l'écart se réduit quand le nombre d'images augmente ; la section 4.4 montre déjà que DenseNet garde l'avantage avec 4 fois moins d'images.
+de Fashion-MNIST, l'écart entre un CNN from scratch et le transfer learning pourrait être différent. Entre 560 et
+5 600 images, la courbe de la section 4.4 ne montre pas de réduction de l'écart, mais on ne peut pas extrapoler
+jusqu'à 60 000.
 
-Le CNN from scratch n'a qu'une seed (86,1 %) : l'écart de 5,4 points avec DenseNet est largement au-dessus du
-bruit entre seeds (~0,4 à 0,6 point), mais le chiffre exact du CNN peut bouger d'un demi-point.
+`cnn_base` n'a qu'une seed (86,1 %). Le même CNN relancé sur 3 seeds par le bloc Expériences donne 86,5 % ± 0,4 :
+l'écart avec DenseNet est donc de 5 points, largement au-dessus du bruit entre seeds.
 
 ## 6. Reproduire
 
